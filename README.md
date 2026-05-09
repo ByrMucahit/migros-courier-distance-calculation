@@ -162,7 +162,7 @@ docker ps
 
 Connect to the database:
 ```bash
-docker exec -it migros-courier-db psql -U postgres -d migrosCourierDB
+docker exec -it migros-courier-db psql -U migrosuser -d migrosCourierDB
 ```
 
 ---
