@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: courier-database
+    environment:
+      POSTGRES_USER: migrosuser
+      POSTGRES_PASSWORD: migrospassword
+      POSTGRES_DB: migrosCourierDB
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
