@@ -17,7 +17,7 @@ public interface StoreEntryLogRepository extends JpaRepository<StoreEntryLog, Lo
         AND   s.entryTime >= :cooldownStart
     """)
     boolean existsRecentEntry(
-            @Param("courierId")     String courierId,
+            @Param("courierId")     Long courierId,
             @Param("storeName")     String storeName,
             @Param("cooldownStart") LocalDateTime cooldownStart
     );
