@@ -14,13 +14,13 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Getter
 @Setter
-public class StoreEntryLog {
+public class StoreEntryLog extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false)
-    private String courierId;
+    private Long courierId;
 
     @Column(nullable = false)
     private String storeName;
