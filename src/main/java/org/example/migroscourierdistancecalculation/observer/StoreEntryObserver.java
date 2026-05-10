@@ -5,5 +5,5 @@ import org.example.migroscourierdistancecalculation.dto.Store;
 import java.time.LocalDateTime;
 
 public interface StoreEntryObserver {
-    void onStoreEntry(String courierId, Store store, LocalDateTime time);
+    void onStoreEntry(Long courierId, Store store, LocalDateTime time);
 }
