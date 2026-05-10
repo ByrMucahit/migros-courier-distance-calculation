@@ -17,7 +17,7 @@ public class StoreEntryLogger implements StoreEntryObserver{
     private StoreEntryLogRepository entryLogRepository;
 
     @Override
-    public void onStoreEntry(String courierId, Store store, LocalDateTime time) {
+    public void onStoreEntry(Long courierId, Store store, LocalDateTime time) {
         StoreEntryLog entryLog = new StoreEntryLog();
         entryLog.setCourierId(courierId);
         entryLog.setStoreName(store.getName());
