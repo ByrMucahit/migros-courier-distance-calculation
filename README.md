@@ -30,7 +30,7 @@ and performs the following:
 Courier Mobile App
        │
        │  WebSocket — ws://localhost:8080/courier-tracking
-       │  {"courierId": "C1", "lat": 40.99, "lng": 29.12}
+       │  {"courierId": "<any long value>", "lat": 40.99, "lng": 29.12}
        ▼
 CourierWebSocketHandler
        │  1. Parse JSON → LocationMessage
@@ -63,7 +63,7 @@ CourierTrackingService.getTotalTravelDistance()
 **Client → Server (location update):**
 ```json
 {
-  "courierId": "courier-1",
+  "courierId": 12345,
   "lat": 40.9923307,
   "lng": 29.1244229
 }
@@ -73,7 +73,7 @@ CourierTrackingService.getTotalTravelDistance()
 ```json
 {
   "status": "ok",
-  "courierId": "courier-1",
+  "courierId": 12345,
   "receivedAt": "2026-05-09T14:23:01"
 }
 ```
@@ -108,7 +108,7 @@ Stores every GPS location received from couriers.
 ```sql
 CREATE TABLE courier_location (
     id         BIGSERIAL PRIMARY KEY,
-    courier_id VARCHAR(255)       NOT NULL,
+    courier_id  BIGINT     NOT NULL,
     lat        DOUBLE PRECISION   NOT NULL,
     lng        DOUBLE PRECISION   NOT NULL,
     timestamp  TIMESTAMP          NOT NULL
@@ -120,17 +120,17 @@ CREATE TABLE courier_location (
 ### `store_entry_log`
 Logs each time a courier enters the 100m radius of a Migros store.
 
-| Column | Type | Description |
-|---|---|---|
+| Column | Type           | Description |
+|---|----------------|---|
 | `id` | BIGSERIAL (PK) | Auto-generated primary key |
-| `courier_id` | VARCHAR | Courier identifier |
-| `store_name` | VARCHAR | Name of the Migros store entered |
-| `entry_time` | TIMESTAMP | When the entry was detected |
+| `courier_id` | BIGINT         | Courier identifier |
+| `store_name` | VARCHAR        | Name of the Migros store entered |
+| `entry_time` | TIMESTAMP      | When the entry was detected |
 
 ```sql
 CREATE TABLE store_entry_log (
     id          BIGSERIAL PRIMARY KEY,
-    courier_id  VARCHAR(255)  NOT NULL,
+    courier_id  BIGINT  NOT NULL,
     store_name  VARCHAR(255)  NOT NULL,
     entry_time  TIMESTAMP     NOT NULL
 );
@@ -172,9 +172,16 @@ docker exec -it migros-courier-db psql -U migrosuser -d migrosCourierDB
 ### Step 1 — Create `Dockerfile`
 
 ```dockerfile
-FROM eclipse-temurin:17-jdk-alpine
+FROM maven:3.9.6-eclipse-temurin-21 AS build
 WORKDIR /app
-COPY target/courier-tracking-0.0.1-SNAPSHOT.jar app.jar
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+COPY src ./src
+RUN mvn clean package -DskipTests -B
+
+FROM eclipse-temurin:21-jre-alpine
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
 ```
@@ -214,12 +221,10 @@ Create a `docker-compose.yml` file:
 
 ```yaml
 version: '3.8'
-
 services:
-
   postgres:
     image: postgres:15
-    container_name: migros-courier-db
+    container_name: courier-database
     environment:
       POSTGRES_DB: migrosCourierDB
       POSTGRES_USER: migrosuser
@@ -228,21 +233,39 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - courier-network
 
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: courier-tracking
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/courier_db
-      SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/migrosCourierDB
+      SPRING_DATASOURCE_USERNAME: migrosuser
+      SPRING_DATASOURCE_PASSWORD: migrospassword
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: true
     ports:
       - "8080:8080"
     depends_on:
-      - postgres
-
+      postgres:
+        condition: service_healthy
+    networks:
+      - courier-network
+    restart: on-failure
 volumes:
   postgres_data:
+
+networks:
+  courier-network:
+    driver: bridge
 ```
 
 Start everything with one command:
@@ -266,8 +289,8 @@ You can test the WebSocket connection using [websocat](https://github.com/vi/web
 brew install websocat
 
 # Connect and send a location
-websocat ws://localhost:8080/courier-tracking
-{"courierId":"courier-1","lat":40.9923307,"lng":29.1244229}
+websocket ws://localhost:8080/ws/couries/{courierId}
+{"courierId": 12345,"lat":40.9923307,"lng":29.1244229}
 ```
 
 Or use the browser console:
@@ -276,7 +299,7 @@ const ws = new WebSocket("ws://localhost:8080/courier-tracking");
 
 ws.onopen = () => {
   ws.send(JSON.stringify({
-    courierId: "courier-1",
+    courierId: 12345,
     lat: 40.9923307,
     lng: 29.1244229
   }));
