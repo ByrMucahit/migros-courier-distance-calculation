@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class WebsocketHandler extends TextWebSocketHandler {
     private static final Logger log = LoggerFactory.getLogger(WebsocketHandler.class);
-    private final Map<String, String> activeSessions = new ConcurrentHashMap<>();
+    private final Map<String, Long> activeSessions = new ConcurrentHashMap<>();
     @Autowired
     private CourierTrackingService courierTrackingService;
 
@@ -27,7 +27,7 @@ public class WebsocketHandler extends TextWebSocketHandler {
     @Override
     public void afterConnectionEstablished(WebSocketSession session){
         log.info("Yeni bağlantı kuruldu. SessionId: {}", session.getId());
-        activeSessions.put(session.getId(), "UNKNOWN");
+        activeSessions.put(session.getId(), 1L);
 
     }
 
@@ -56,7 +56,7 @@ public class WebsocketHandler extends TextWebSocketHandler {
     }
 
 
-    private void sendAck(WebSocketSession session, String courierId) {
+    private void sendAck(WebSocketSession session, Long courierId) {
         try {
             String ack = String.format(
                     "{\"status\":\"ok\",\"courierId\":\"%s\",\"receivedAt\":\"%s\"}",
@@ -69,7 +69,7 @@ public class WebsocketHandler extends TextWebSocketHandler {
     }
 
     private void validateMessage(LocationMessage msg) {
-        if (msg.getCourierId() == null || msg.getCourierId().isBlank())
+        if (msg.getCourierId() == null)
             throw new IllegalArgumentException("courierId boş olamaz");
         if (msg.getLat() < -90 || msg.getLat() > 90)
             throw new IllegalArgumentException("Geçersiz latitude");
