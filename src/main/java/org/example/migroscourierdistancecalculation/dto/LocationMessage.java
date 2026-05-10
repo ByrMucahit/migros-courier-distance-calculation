@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class LocationMessage {
-    private String courierId;
+    private Long courierId;
     private double lat;
     private double lng;
 }
