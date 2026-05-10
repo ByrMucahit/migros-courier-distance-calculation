@@ -8,6 +8,6 @@ import java.util.List;
 
 @Repository
 public interface CourierLocationRepository extends JpaRepository<CourierLocation, Long> {
-    List<CourierLocation> findByCourierIdOrderByTimestampAsc(String courierId);
+    List<CourierLocation> findByCourierIdOrderByTimestampAsc(Long courierId);
 
 }
