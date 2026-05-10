@@ -1,5 +1,6 @@
 package org.example.migroscourierdistancecalculation.service;
 
+import org.example.migroscourierdistancecalculation.common.enums.CommonEnums;
 import org.example.migroscourierdistancecalculation.core.distance.DistanceCalculator;
 import org.example.migroscourierdistancecalculation.dao.entity.CourierLocation;
 import org.example.migroscourierdistancecalculation.dao.repository.CourierLocationRepository;
@@ -35,7 +36,7 @@ public class CourierTrackingService {
     @Autowired
     private List<Store> stores;
 
-    private void saveLocation(String courierId, double lat, double lng, LocalDateTime time) {
+    private void saveLocation(Long courierId, double lat, double lng, LocalDateTime time) {
         CourierLocation location = new CourierLocation();
         location.setCourierId(courierId);
         location.setLat(lat);
@@ -44,13 +45,13 @@ public class CourierTrackingService {
         locationRepository.save(location);
     }
 
-    public void processLocation(String courierId, double lat, double lng) {
+    public void processLocation(Long courierId, double lat, double lng) {
         LocalDateTime now = LocalDateTime.now();
-
-        // 1. Konumu PostgreSQL'e kaydet
         saveLocation(courierId, lat, lng, now);
 
-        // 2. Her mağaza için mesafe kontrolü
+        if(stores.isEmpty()){
+            throw new IllegalStateException(CommonEnums.STORE_IS_NULL.getMessage());
+        }
         for (Store store : stores) {
             double distance = distanceCalculator.calculate(
                     lat, lng,
@@ -70,7 +71,7 @@ public class CourierTrackingService {
     }
 
 
-    public Double getTotalTravelDistance(String courierId) {
+    public Double getTotalTravelDistance(Long courierId) {
         List<CourierLocation> locations = locationRepository
                 .findByCourierIdOrderByTimestampAsc(courierId);
 
@@ -89,12 +90,12 @@ public class CourierTrackingService {
         return total;
     }
 
-    private boolean hasRecentEntry(String courierId, String storeName, LocalDateTime now) {
+    private boolean hasRecentEntry(Long courierId, String storeName, LocalDateTime now) {
         LocalDateTime cooldownStart = now.minusMinutes(REENTRY_COOLDOWN_MIN);
         return storeEntryLogRepository.existsRecentEntry(courierId, storeName, cooldownStart);
     }
 
-    private void notifyObservers(String courierId, Store store, LocalDateTime time) {
+    private void notifyObservers(Long courierId, Store store, LocalDateTime time) {
         observers.forEach(o -> o.onStoreEntry(courierId, store, time));
     }
 }
