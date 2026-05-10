@@ -10,15 +10,17 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class CourierLocation {
+public class CourierLocation extends BaseEntity{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false)
-    private String courierId;
+    private Long courierId;
 
+    @Column(nullable = false)
     private double lat;
+    @Column(nullable = false)
     private double lng;
 
     @Column(nullable = false)
