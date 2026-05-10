@@ -16,7 +16,7 @@ public class CourierController {
 
     // Toplam mesafe sorgusu
     @GetMapping("/{courierId}/distance")
-    public ResponseEntity<Double> getTotalDistance(@PathVariable String courierId) {
+    public ResponseEntity<Double> getTotalDistance(@PathVariable Long courierId) {
         return ResponseEntity.ok(trackingService.getTotalTravelDistance(courierId));
     }
 }
