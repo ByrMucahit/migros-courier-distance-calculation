@@ -1,5 +1,6 @@
 package org.example.migroscourierdistancecalculation.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.example.migroscourierdistancecalculation.common.enums.CommonEnums;
 import org.example.migroscourierdistancecalculation.core.distance.DistanceCalculator;
 import org.example.migroscourierdistancecalculation.dao.entity.CourierLocation;
@@ -46,6 +47,7 @@ public class CourierTrackingService {
     }
 
     public void processLocation(Long courierId, double lat, double lng) {
+        log.info("Kurye konumu alındı: KuryeId={}, Lat={}, Lng={}", courierId, lat, lng);
         LocalDateTime now = LocalDateTime.now();
         saveLocation(courierId, lat, lng, now);
 
